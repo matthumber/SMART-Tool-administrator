@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART Assessment Administration Guide</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0d2233; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0d2233; }
+    ::-webkit-scrollbar-thumb { background: #2ec4b6; border-radius: 3px; }
+    @media print {
+      nav, input, button:not(.print-only) { display: none !important; }
+      body { background: white !important; color: black !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const phases = [
+      { id: "overview",     label: "Overview",        icon: "◈", accent: "#2ec4b6" },
+      { id: "preparation",  label: "1. Preparation",  icon: "⬡", accent: "#2ec4b6" },
+      { id: "delivery",     label: "2. Delivery",     icon: "▶", accent: "#f4a261" },
+      { id: "marking",      label: "3. Marking",      icon: "✦", accent: "#e76f51" },
+      { id: "reporting",    label: "4. Reporting",    icon: "◉", accent: "#a8dadc" },
+      { id: "checklist",    label: "☑ Checklist",     icon: "",  accent: "#57cc99" },
+    ];
+
+    const allContent = {
+      overview: {
+        title: "SMART Assessment Administration",
+        subtitle: "A guide for school principals and senior leadership",
+        description: "SMART (Standardised Measures and Assessments for Rangitahi and Tamariki) is the Ministry of Education's digital assessment platform. This guide walks your school through everything needed to successfully administer SMART assessments.",
+        keyFacts: [
+          { label: "Assessment Types", value: "Maths, Reading, Writing", icon: "📋" },
+          { label: "Assessment Window", value: "5-week period", icon: "📅" },
+          { label: "Delivery Modes", value: "Online, Paper, or Mixed", icon: "💻" },
+          { label: "Dashboard Phases", value: "Preparation → Delivery → Marking → Reporting", icon: "🔄" },
+        ],
+        howItWorks: [
+          { step: "1", title: "Log In", detail: "Teachers go to https://smart.education.govt.nz and log in using their school credentials, Ministry Entrust ID, Education Sector Login, or Janison AD." },
+          { step: "2", title: "Navigate the Dashboard", detail: "The SMART dashboard is organised into four columns — Preparation, Delivery, Marking, and Reporting — each representing a phase of the assessment workflow. Work through them left to right." },
+          { step: "3", title: "Create Sessions", detail: "Teachers create one assessment session per subject (Maths, Reading, Writing). SMART generates a unique 8-digit session code students use to join. Sessions can be created any time during the 5-week window." },
+          { step: "4", title: "Students Complete Assessment", detail: "Students use their one-time code cards to access SMART and complete their specific assessment. Online students need devices; paper-based students need printed question papers and answer sheets." },
+          { step: "5", title: "Mark and Report", detail: "After assessment, paper answer sheets are scanned and uploaded. The Marking and Reporting phases allow teachers to review work and understand student performance." },
+        ],
+        keyConcepts: [
+          { term: "Assessment Session", definition: "A virtual space teachers create for each assessment. SMART generates a unique 8-digit session code students use to join. One session per assessment subject." },
+          { term: "Student One-Time Code", definition: "A unique identifier generated for each student per assessment. Linked to their enrolment. Works from any location with internet — students don't need to be in the same room." },
+          { term: "Session Dashboard", definition: "Where teachers manage live assessments. Shows student progress in real time. Teachers start, supervise, and finalise the assessment from here." },
+          { term: "Question Papers vs Answer Sheets", definition: "Question Papers contain the questions (reusable, students don't write on them). Answer Sheets are where students record responses — one per student, designed to be scanned back into SMART." },
+        ],
+      },
+      preparation: {
+        title: "Phase 1: Preparation",
+        subtitle: "Set up your class before assessment day",
+        description: "The Preparation phase covers everything needed before students sit the assessment. This includes importing students, setting accessibility preferences, and accessing teaching resources.",
+        tools: [
+          { name: "Assessment Resources", description: "Access Tāhurangi teaching and assessment resources to help prepare students.", icon: "📚" },
+          { name: "Import Students | Ākonga", description: "Import and organise your student/ākonga classes so they appear correctly in the system.", icon: "👥" },
+          { name: "Accessibility Preferences", description: "Set up accessibility and extra support tools for students who require them.", icon: "♿" },
+        ],
+        steps: [
+          { number: "1", title: "Go to smart.education.govt.nz", detail: "Navigate to https://smart.education.govt.nz. Use your school credentials, Ministry Entrust ID, Education Sector Login, or Janison AD to log in.", tag: "Login" },
+          { number: "2", title: "Arrive at the SMART Dashboard", detail: "After logging in you will land on your dashboard. This is your starting point. You will see four columns: Preparation, Delivery, Marking, and Reporting.", tag: "Dashboard" },
+          { number: "3", title: "Import Students", detail: "Use 'Import Students | Ākonga' in the Preparation column to bring your class lists into the system. This ensures students can be properly linked to their assessments.", tag: "Setup" },
+          { number: "4", title: "Set Accessibility Preferences", detail: "If any students require extra support tools or accessibility adjustments, configure these in 'Accessibility Preferences' before assessment day.", tag: "Setup" },
+          { number: "5", title: "Decide who generates student codes", detail: "Schools decide who generates student one-time codes: Option 1 — An administrator generates all codes and distributes to teachers. Option 2 — Each teacher generates codes for their own class. Option 3 — A combination. Your school leadership should agree on this approach before proceeding.", tag: "Decision" },
+          { number: "6", title: "Generate and print student one-time codes", detail: "Generate student codes via 'Print Student | Ākonga Codes' in the Delivery column. Select the curriculum (NZC or TMoA), assessment type, and year group. The exported file contains code cards showing each student's name, class, one-time code, and the SMART URL. Print and cut these cards.", tag: "Print" },
+          { number: "7", title: "Create an assessment session", detail: "In the Delivery column, select 'Deliver Assessment Session'. Click 'Create New Session'. Enter a memorable session name (e.g. Mr Smith, Year 10 Maths). Click 'Create Session'. A confirmation popup will display the generated session code — note this down. You will need it on assessment day.", tag: "Session" },
+        ],
+        importantNotes: [
+          "Create one assessment session per subject (Maths, Reading, Writing). If using SMART for all three, you will create three sessions.",
+          "Sessions can be created at any time during the 5-week assessment window, as long as they are created before students sit the assessment.",
+          "The session name is useful if you create sessions in advance — it helps you locate the right session on assessment day.",
+          "Student one-time codes work from any location with internet access. Students do not need to be in the same room as the teacher.",
+        ],
+      },
+      delivery: {
+        title: "Phase 2: Delivery",
+        subtitle: "Run assessments with your students | ākonga",
+        description: "Delivery is assessment day. Teachers start the session, admit students, supervise, and finalise once all students have submitted. This phase covers both online and paper-based delivery.",
+        tools: [
+          { name: "Print Student | Ākonga Codes", description: "Print unique login code cards for students to start the online assessment.", icon: "🖨️" },
+          { name: "Print Paper Assessments", description: "Print paper assessment packs (question papers) for paper-based delivery.", icon: "📄" },
+          { name: "Print Answer Sheets", description: "Print paper answer sheets for paper-based delivery. One sheet per student.", icon: "📝" },
+          { name: "Deliver Assessment Session", description: "Create, manage, and monitor live assessment sessions in real time.", icon: "🖥️" },
+        ],
+        onlineSteps: [
+          { number: "1", title: "Select 'Deliver Assessment Session'", detail: "From your SMART dashboard, click 'Deliver Assessment Session' in the Delivery column. You will be redirected to the session dashboard.", tag: "Start" },
+          { number: "2", title: "Locate your session", detail: "The session dashboard shows all sessions created by all teachers at your school. Use the search function to find your session by name, code, or school identifier. Select your session and click on the session code.", tag: "Navigate" },
+          { number: "3", title: "Note the session code", detail: "You are now in your session administration dashboard. Note the session code displayed at the top left — write this on the board so students can see it.", tag: "Prepare" },
+          { number: "4", title: "Start the session", detail: "Click 'Start Session' when you are ready to begin. Students will not be able to proceed until the session has been started.", tag: "Start" },
+          { number: "5", title: "Distribute one-time code cards to students", detail: "Give each student their individual one-time code card. Ensure each student has the correct card for this assessment.", tag: "Students" },
+          { number: "6", title: "Students navigate to the SMART URL", detail: "Ask students to type the short link (bit.ly/smarturl — shown at the top of the code card) into their browser. You could also pre-enter it on devices before students arrive.", tag: "Students" },
+          { number: "7", title: "Students enter their one-time code", detail: "Students are shown a welcome screen asking them to enter the code from their paper slip. They type the code into the spaces on screen and select Next / Whai muri.", tag: "Students" },
+          { number: "8", title: "Monitor and supervise", detail: "As students join, they appear in your session dashboard under tabs: Not Started, Started, Submitted, Other. Monitor progress in real time.", tag: "Supervise" },
+          { number: "9", title: "Finalise the session", detail: "Once all students have submitted, finalise the assessment session. This closes the session and moves results to the Marking phase.", tag: "Finish" },
+        ],
+        paperSteps: [
+          { number: "1", title: "Print question papers", detail: "In the Delivery column, select 'Print Paper Assessments'. Choose the curriculum (NZC or TMoA), assessment type, and year group. Text size is automatically set at 12pt. For large print, adjust using Print Options before selecting Print. Question papers can be reused across students.", tag: "Before" },
+          { number: "2", title: "Print answer sheets", detail: "Select 'Print Answer Sheets'. Each student needs their own answer sheet. Answer sheets are specifically designed to be scanned and uploaded back into SMART after the assessment.", tag: "Before" },
+          { number: "3", title: "Distribute materials to students", detail: "Give each paper-based student a question paper and their own answer sheet. Remind students to write clearly within the designated answer areas — this is important because sheets will be scanned.", tag: "Day" },
+          { number: "4", title: "Students complete the assessment", detail: "Students read questions from the question paper and record all answers on their answer sheet. They do not write on the question paper.", tag: "Day" },
+          { number: "5", title: "Collect and scan answer sheets", detail: "After the assessment, collect all answer sheets. Scan them and upload into SMART using the 'Upload Printed Answer Sheets' tool in the Marking column. SMART then processes paper responses alongside any online submissions.", tag: "After" },
+        ],
+        importantNotes: [
+          "Online and paper-based students can be mixed in the same class — SMART handles both seamlessly.",
+          "Paper-based students do not need to enter the SMART URL or a one-time code.",
+          "Because answer sheets are scanned, students must write clearly within designated answer areas. Remind them before they begin.",
+          "Use the session name you created to find your session quickly among all school sessions.",
+        ],
+      },
+      marking: {
+        title: "Phase 3: Marking",
+        subtitle: "Mark and review student | ākonga work",
+        description: "The Marking phase is where paper-based submissions are processed and where teachers review and mark student work before results flow into reports.",
+        tools: [
+          { name: "Upload Printed Answer Sheets", description: "Scan and upload paper submissions so they feed into the same system as online results.", icon: "📤" },
+          { name: "Flagged Print Submissions", description: "Review scanned submissions that need your attention — sheets where scan quality requires manual checking.", icon: "🚩" },
+          { name: "Mark Assessments", description: "Mark and review student | ākonga submissions for assessments that require manual marking.", icon: "✏️" },
+        ],
+        steps: [
+          { number: "1", title: "Collect and scan paper answer sheets", detail: "After paper-based students complete the assessment, collect all answer sheets. Scan them using your school's scanner.", tag: "Paper" },
+          { number: "2", title: "Upload scanned answer sheets", detail: "In the Marking column, select 'Upload Printed Answer Sheets'. Upload the scanned files. SMART processes these responses and brings them into the same system as online submissions.", tag: "Paper" },
+          { number: "3", title: "Review flagged submissions", detail: "Check 'Flagged Print Submissions' for any scanned sheets that require your attention. These may include sheets where handwriting was unclear or scanning quality was insufficient.", tag: "Review" },
+          { number: "4", title: "Mark assessments", detail: "Use 'Mark Assessments' to review and mark student submissions that require manual marking. All students' results — online and paper — will appear together.", tag: "Mark" },
+        ],
+        importantNotes: [
+          "Scanning and uploading connects paper results into the same system as online submissions — all student results appear together in reports.",
+          "Answer sheets must be printed clearly and students must write within the designated areas for scanning to work correctly.",
+          "Review flagged submissions promptly — these are sheets the system flagged as needing manual attention.",
+        ],
+      },
+      reporting: {
+        title: "Phase 4: Reporting",
+        subtitle: "Understand how your students | ākonga performed",
+        description: "The Reporting phase gives teachers and leadership visibility of student performance. Reports become available progressively during and after the assessment window.",
+        tools: [
+          { name: "Interim Reports", description: "View early insights on student | ākonga progress as the assessment progresses. Available during the assessment window.", icon: "📊" },
+          { name: "Detailed Reports", description: "In-depth reports on student and class performance. Available once assessments are finalised and marked.", icon: "📈" },
+        ],
+        notes: [
+          "Interim Reports provide early visibility into how students are progressing, useful for identifying students who may need support.",
+          "Detailed Reports give a fuller picture of performance once all assessments are complete.",
+          "All student results — online and paper-based — appear together in reports.",
+        ],
+      },
+    };
+
+    const checklistItems = [
+      {
+        category: "School Leadership Decisions",
+        color: "#2ec4b6",
+        items: [
+          "Decide who will generate student one-time codes (administrator, teachers, or both)",
+          "Communicate the approach to all teachers",
+          "Confirm the 5-week assessment window dates with staff",
+          "Ensure all teachers have SMART login credentials",
+        ],
+      },
+      {
+        category: "Before Assessment Day — IT & Devices",
+        color: "#f4a261",
+        items: [
+          "Devices are charged and connected to the internet",
+          "SMART URL (bit.ly/smarturl) is accessible on all devices",
+          "Scanner is available and working (for paper-based assessments)",
+        ],
+      },
+      {
+        category: "Before Assessment Day — Teachers",
+        color: "#a8dadc",
+        items: [
+          "Students imported into SMART",
+          "Accessibility preferences set for students who need them",
+          "Student one-time code cards generated, printed, and cut",
+          "Assessment session created with a memorable name",
+          "Session code noted and accessible",
+          "For paper-based: question papers printed",
+          "For paper-based: answer sheets printed (one per student)",
+        ],
+      },
+      {
+        category: "On Assessment Day",
+        color: "#e76f51",
+        items: [
+          "Session code written on the board",
+          "Session started in SMART before students enter codes",
+          "One-time code cards distributed to online students",
+          "Paper question papers and answer sheets distributed to paper-based students",
+          "Students reminded to write clearly within answer areas (paper-based)",
+          "Student progress monitored via session dashboard",
+          "Session finalised once all students have submitted",
+        ],
+      },
+      {
+        category: "After Assessment",
+        color: "#57cc99",
+        items: [
+          "Paper answer sheets collected from all paper-based students",
+          "Answer sheets scanned and uploaded via 'Upload Printed Answer Sheets'",
+          "Flagged submissions reviewed in Marking column",
+          "Assessments marked where required",
+          "Interim Reports reviewed for early insights",
+        ],
+      },
+    ];
+
+    const searchableContent = [
+      { phase: "preparation", title: "Logging in to SMART", text: "Go to smart.education.govt.nz. Use Ministry Entrust ID, Education Sector Login, or Janison AD." },
+      { phase: "preparation", title: "Creating an assessment session", text: "Select Deliver Assessment Session. Click Create New Session. Enter a session name. Note the session code." },
+      { phase: "preparation", title: "Student one-time codes", text: "Each student receives a unique one-time code per assessment. Linked to their enrolment. Works from any location." },
+      { phase: "preparation", title: "Who generates student codes", text: "Schools decide: administrator generates all codes, or each teacher generates their own, or a combination." },
+      { phase: "preparation", title: "Importing students", text: "Use Import Students in the Preparation column to bring class lists into SMART." },
+      { phase: "preparation", title: "Accessibility preferences", text: "Set accessibility and extra support tools for students who require them in Preparation column." },
+      { phase: "delivery", title: "Starting an assessment session", text: "Select Deliver Assessment Session from the dashboard. Find your session. Click Start Session." },
+      { phase: "delivery", title: "Students entering SMART", text: "Students go to bit.ly/smarturl and enter their one-time code from their code card." },
+      { phase: "delivery", title: "Paper-based assessment — printing", text: "Print question papers using Print Paper Assessments. Print one answer sheet per student using Print Answer Sheets." },
+      { phase: "delivery", title: "Mixed delivery — online and paper", text: "SMART supports mixed delivery. Some students online, others on paper in the same class." },
+      { phase: "delivery", title: "Monitoring student progress", text: "Session dashboard shows students as Not Started, Started, Submitted, or Other in real time." },
+      { phase: "marking", title: "Uploading scanned answer sheets", text: "After paper assessment, scan answer sheets and upload using Upload Printed Answer Sheets in Marking column." },
+      { phase: "marking", title: "Flagged submissions", text: "Review Flagged Print Submissions for scanned sheets that need manual attention." },
+      { phase: "reporting", title: "Interim Reports", text: "Available during the assessment window. Provides early insights on student progress." },
+      { phase: "reporting", title: "Detailed Reports", text: "Available after assessments are finalised and marked. Full picture of performance." },
+    ];
+
+    const tagColors = {
+      Login: "#2ec4b6", Dashboard: "#a8dadc", Setup: "#f4a261", Decision: "#e76f51",
+      Print: "#57cc99", Session: "#2ec4b6", Start: "#2ec4b6", Navigate: "#a8dadc",
+      Prepare: "#f4a261", Students: "#57cc99", Supervise: "#f4a261", Finish: "#e76f51",
+      Before: "#f4a261", Day: "#2ec4b6", After: "#e76f51",
+      Paper: "#f4a261", Review: "#a8dadc", Mark: "#2ec4b6",
+    };
+
+    const phaseLabel = { preparation: "Preparation", delivery: "Delivery", marking: "Marking", reporting: "Reporting" };
+
+    function SectionHeader({ title, subtitle, accent }) {
+      return (
+        <div style={{ marginBottom: 24 }}>
+          <h1 style={{ fontSize: 26, fontWeight: "normal", color: "#e8f4f8", margin: "0 0 6px", letterSpacing: -0.3 }}>{title}</h1>
+          <p style={{ fontSize: 12, color: accent, margin: 0, letterSpacing: 1, fontFamily: "monospace", textTransform: "uppercase" }}>{subtitle}</p>
+          <div style={{ width: 48, height: 2, background: accent, marginTop: 12 }} />
+        </div>
+      );
+    }
+
+    function StepCard({ step, isExpanded, onToggle }) {
+      const accent = tagColors[step.tag] || "#2ec4b6";
+      return (
+        <div style={{ background: isExpanded ? "rgba(46,196,182,0.06)" : "rgba(255,255,255,0.03)", border: `1px solid ${isExpanded ? "rgba(46,196,182,0.25)" : "rgba(255,255,255,0.07)"}`, borderRadius: 8, overflow: "hidden" }}>
+          <button onClick={onToggle} style={{ width: "100%", background: "none", border: "none", padding: "13px 14px", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left" }}>
+            <div style={{ width: 26, height: 26, borderRadius: "50%", background: "#2ec4b6", color: "#0d2233", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: "bold", flexShrink: 0, fontFamily: "monospace" }}>{step.number}</div>
+            <span style={{ fontSize: 13, color: "#e8f4f8", flex: 1, lineHeight: 1.4 }}>{step.title}</span>
+            {step.tag && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: `${accent}25`, color: accent, fontFamily: "monospace", flexShrink: 0 }}>{step.tag}</span>}
+            <span style={{ color: "#7aacbe", fontSize: 11, flexShrink: 0 }}>{isExpanded ? "▲" : "▼"}</span>
+          </button>
+          {isExpanded && (
+            <div style={{ padding: "0 14px 14px 52px" }}>
+              <p style={{ fontSize: 13, color: "#7aacbe", lineHeight: 1.8, margin: 0 }}>{step.detail}</p>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function ToolCard({ tool, accent }) {
+      return (
+        <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 8, padding: "13px 14px", display: "flex", gap: 12, alignItems: "flex-start" }}>
+          <span style={{ fontSize: 18, flexShrink: 0 }}>{tool.icon}</span>
+          <div>
+            <div style={{ fontSize: 13, color: accent, fontWeight: "bold", marginBottom: 4 }}>{tool.name}</div>
+            <div style={{ fontSize: 12, color: "#7aacbe", lineHeight: 1.6 }}>{tool.description}</div>
+          </div>
+        </div>
+      );
+    }
+
+    function ImportantNotes({ notes, accent }) {
+      return (
+        <div style={{ background: `${accent}10`, border: `1px solid ${accent}30`, borderRadius: 10, padding: 18 }}>
+          <div style={{ fontSize: 11, color: accent, letterSpacing: 2, textTransform: "uppercase", marginBottom: 12, fontFamily: "monospace" }}>Important Notes</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {notes.map((note, i) => (
+              <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                <span style={{ color: accent, flexShrink: 0, marginTop: 2 }}>›</span>
+                <span style={{ fontSize: 12, color: "#a8c8d8", lineHeight: 1.7 }}>{note}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [activePhase, setActivePhase] = useState("overview");
+      const [searchQuery, setSearchQuery] = useState("");
+      const [checkedItems, setCheckedItems] = useState({});
+      const [expandedStep, setExpandedStep] = useState(null);
+      const [deliveryTab, setDeliveryTab] = useState("online");
+
+      const searchResults = useMemo(() => {
+        if (!searchQuery.trim()) return [];
+        const q = searchQuery.toLowerCase();
+        return searchableContent.filter(item => item.title.toLowerCase().includes(q) || item.text.toLowerCase().includes(q));
+      }, [searchQuery]);
+
+      const toggleCheck = (key) => setCheckedItems(prev => ({ ...prev, [key]: !prev[key] }));
+
+      const totalChecklist = checklistItems.reduce((a, c) => a + c.items.length, 0);
+      const completedChecklist = Object.values(checkedItems).filter(Boolean).length;
+
+      const activeAccent = phases.find(p => p.id === activePhase)?.accent || "#2ec4b6";
+
+      return (
+        <div style={{ fontFamily: "'Georgia', 'Times New Roman', serif", background: "#0d2233", minHeight: "100vh", color: "#e8f4f8" }}>
+
+          {/* Header */}
+          <div style={{ background: "linear-gradient(135deg, #0d2233 0%, #1a3a4a 60%, #0d2233 100%)", borderBottom: "1px solid rgba(46,196,182,0.2)", padding: "24px 32px 0" }}>
+            <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 16, marginBottom: 20 }}>
+                <div>
+                  <div style={{ fontSize: 10, color: "#2ec4b6", letterSpacing: 3, textTransform: "uppercase", fontFamily: "monospace", marginBottom: 4 }}>
+                    Te Tāhuhu o te Mātauranga · Ministry of Education
+                  </div>
+                  <h1 style={{ fontSize: 26, fontWeight: "normal", color: "#e8f4f8", margin: 0, letterSpacing: -0.5 }}>
+                    SMART Assessment <span style={{ color: "#2ec4b6" }}>Administration</span>
+                  </h1>
+                  <p style={{ fontSize: 12, color: "#7aacbe", margin: "4px 0 0", fontStyle: "italic" }}>School Leadership Reference Guide</p>
+                </div>
+                <div style={{ position: "relative", minWidth: 240 }}>
+                  <input
+                    type="text"
+                    placeholder="Search topics…"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    style={{ width: "100%", padding: "9px 36px 9px 36px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(46,196,182,0.3)", borderRadius: 6, color: "#e8f4f8", fontSize: 13, outline: "none", fontFamily: "inherit" }}
+                  />
+                  <span style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#2ec4b6", fontSize: 15, pointerEvents: "none" }}>⌕</span>
+                  {searchQuery && <button onClick={() => setSearchQuery("")} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#7aacbe", cursor: "pointer", fontSize: 16, lineHeight: 1 }}>×</button>}
+                </div>
+              </div>
+
+              {/* Nav tabs */}
+              <nav style={{ display: "flex", gap: 0, overflowX: "auto" }}>
+                {phases.map(p => (
+                  <button key={p.id} onClick={() => { setActivePhase(p.id); setSearchQuery(""); }}
+                    style={{ padding: "10px 16px", background: "none", border: "none", borderBottom: activePhase === p.id ? `2px solid ${p.accent}` : "2px solid transparent", color: activePhase === p.id ? p.accent : "#7aacbe", cursor: "pointer", fontSize: 13, fontFamily: "inherit", whiteSpace: "nowrap", letterSpacing: 0.3 }}>
+                    {p.icon && <span style={{ marginRight: 6 }}>{p.icon}</span>}{p.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </div>
+
+          {/* Search Results */}
+          {searchQuery && (
+            <div style={{ maxWidth: 1100, margin: "24px auto", padding: "0 32px" }}>
+              <p style={{ fontSize: 11, color: "#7aacbe", marginBottom: 12, letterSpacing: 1, textTransform: "uppercase" }}>
+                {searchResults.length} result{searchResults.length !== 1 ? "s" : ""} for "{searchQuery}"
+              </p>
+              {searchResults.length === 0
+                ? <div style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: 24, color: "#7aacbe", textAlign: "center" }}>No results found. Try a different term.</div>
+                : <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12 }}>
+                    {searchResults.map((r, i) => (
+                      <div key={i} onClick={() => { setActivePhase(r.phase); setSearchQuery(""); }}
+                        style={{ background: "rgba(46,196,182,0.07)", border: "1px solid rgba(46,196,182,0.2)", borderRadius: 8, padding: 16, cursor: "pointer" }}>
+                        <div style={{ fontSize: 10, color: "#2ec4b6", letterSpacing: 2, textTransform: "uppercase", marginBottom: 6, fontFamily: "monospace" }}>{phaseLabel[r.phase]}</div>
+                        <div style={{ fontSize: 14, color: "#e8f4f8", marginBottom: 6, fontWeight: "bold" }}>{r.title}</div>
+                        <div style={{ fontSize: 12, color: "#7aacbe", lineHeight: 1.6 }}>{r.text}</div>
+                      </div>
+                    ))}
+                  </div>
+              }
+            </div>
+          )}
+
+          {/* Main content */}
+          {!searchQuery && (
+            <div style={{ maxWidth: 1100, margin: "0 auto", padding: "32px 32px 60px" }}>
+
+              {/* OVERVIEW */}
+              {activePhase === "overview" && (
+                <div>
+                  <SectionHeader title={allContent.overview.title} subtitle={allContent.overview.subtitle} accent="#2ec4b6" />
+                  <p style={{ fontSize: 15, color: "#a8c8d8", lineHeight: 1.8, maxWidth: 720, marginBottom: 32 }}>{allContent.overview.description}</p>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px,1fr))", gap: 14, marginBottom: 40 }}>
+                    {allContent.overview.keyFacts.map((f, i) => (
+                      <div key={i} style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(46,196,182,0.15)", borderRadius: 10, padding: 18 }}>
+                        <div style={{ fontSize: 22, marginBottom: 10 }}>{f.icon}</div>
+                        <div style={{ fontSize: 10, color: "#2ec4b6", letterSpacing: 2, textTransform: "uppercase", marginBottom: 6, fontFamily: "monospace" }}>{f.label}</div>
+                        <div style={{ fontSize: 13, color: "#e8f4f8", lineHeight: 1.5 }}>{f.value}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <h2 style={{ fontSize: 17, color: "#e8f4f8", fontWeight: "normal", marginBottom: 18, borderLeft: "3px solid #2ec4b6", paddingLeft: 14 }}>How SMART Works — Overview</h2>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 40 }}>
+                    {allContent.overview.howItWorks.map((s, i) => (
+                      <div key={i} style={{ display: "flex", gap: 14, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 8, padding: 16, alignItems: "flex-start" }}>
+                        <div style={{ width: 30, height: 30, borderRadius: "50%", background: "#2ec4b6", color: "#0d2233", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: "bold", flexShrink: 0, fontFamily: "monospace" }}>{s.step}</div>
+                        <div>
+                          <div style={{ fontSize: 14, color: "#e8f4f8", marginBottom: 5, fontWeight: "bold" }}>{s.title}</div>
+                          <div style={{ fontSize: 13, color: "#7aacbe", lineHeight: 1.7 }}>{s.detail}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <h2 style={{ fontSize: 17, color: "#e8f4f8", fontWeight: "normal", marginBottom: 18, borderLeft: "3px solid #f4a261", paddingLeft: 14 }}>Key Concepts</h2>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px,1fr))", gap: 14, marginBottom: 40 }}>
+                    {allContent.overview.keyConcepts.map((c, i) => (
+                      <div key={i} style={{ background: "rgba(244,162,97,0.07)", border: "1px solid rgba(244,162,97,0.2)", borderRadius: 10, padding: 18 }}>
+                        <div style={{ fontSize: 13, color: "#f4a261", fontWeight: "bold", marginBottom: 8 }}>{c.term}</div>
+                        <div style={{ fontSize: 13, color: "#a8c8d8", lineHeight: 1.7 }}>{c.definition}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: 22 }}>
+                    <div style={{ fontSize: 11, color: "#7aacbe", marginBottom: 14, letterSpacing: 1, textTransform: "uppercase", fontFamily: "monospace" }}>The SMART Dashboard — Four Phases</div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 8 }}>
+                      {[
+                        { label: "1. Preparation", color: "#2ec4b6", items: ["Assessment Resources", "Import Students", "Accessibility Preferences"] },
+                        { label: "2. Delivery", color: "#f4a261", items: ["Print Student Codes", "Print Paper Assessments", "Print Answer Sheets", "Deliver Assessment Session"] },
+                        { label: "3. Marking", color: "#e76f51", items: ["Upload Answer Sheets", "Flagged Submissions", "Mark Assessments"] },
+                        { label: "4. Reporting", color: "#a8dadc", items: ["Interim Reports", "Detailed Reports"] },
+                      ].map((col, i) => (
+                        <div key={i} style={{ background: "rgba(255,255,255,0.04)", borderRadius: 8, padding: 13, borderTop: `3px solid ${col.color}` }}>
+                          <div style={{ fontSize: 12, color: col.color, fontWeight: "bold", marginBottom: 10 }}>{col.label}</div>
+                          {col.items.map((item, j) => (
+                            <div key={j} style={{ fontSize: 11, color: "#7aacbe", padding: "4px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", lineHeight: 1.4 }}>{item}</div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* PREPARATION */}
+              {activePhase === "preparation" && (
+                <div>
+                  <SectionHeader title={allContent.preparation.title} subtitle={allContent.preparation.subtitle} accent="#2ec4b6" />
+                  <p style={{ fontSize: 15, color: "#a8c8d8", lineHeight: 1.8, maxWidth: 720, marginBottom: 28 }}>{allContent.preparation.description}</p>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+                    <div>
+                      <h2 style={{ fontSize: 15, color: "#e8f4f8", fontWeight: "normal", marginBottom: 14, borderLeft: "3px solid #2ec4b6", paddingLeft: 12 }}>Step-by-Step Guide</h2>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        {allContent.preparation.steps.map((s, i) => (
+                          <StepCard key={i} step={s} isExpanded={expandedStep === `prep-${i}`} onToggle={() => setExpandedStep(expandedStep === `prep-${i}` ? null : `prep-${i}`)} />
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <h2 style={{ fontSize: 15, color: "#e8f4f8", fontWeight: "normal", marginBottom: 14, borderLeft: "3px solid #f4a261", paddingLeft: 12 }}>Preparation Tools</h2>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
+                        {allContent.preparation.tools.map((t, i) => <ToolCard key={i} tool={t} accent="#2ec4b6" />)}
+                      </div>
+                      <ImportantNotes notes={allContent.preparation.importantNotes} accent="#f4a261" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* DELIVERY */}
+              {activePhase === "delivery" && (
+                <div>
+                  <SectionHeader title={allContent.delivery.title} subtitle={allContent.delivery.subtitle} accent="#f4a261" />
+                  <p style={{ fontSize: 15, color: "#a8c8d8", lineHeight: 1.8, maxWidth: 720, marginBottom: 24 }}>{allContent.delivery.description}</p>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px,1fr))", gap: 10, marginBottom: 28 }}>
+                    {allContent.delivery.tools.map((t, i) => <ToolCard key={i} tool={t} accent="#f4a261" />)}
+                  </div>
+                  <div style={{ display: "flex", gap: 0, marginBottom: 20, borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+                    {["online", "paper"].map(tab => (
+                      <button key={tab} onClick={() => setDeliveryTab(tab)}
+                        style={{ padding: "10px 22px", background: "none", border: "none", borderBottom: deliveryTab === tab ? "2px solid #f4a261" : "2px solid transparent", color: deliveryTab === tab ? "#f4a261" : "#7aacbe", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>
+                        {tab === "online" ? "💻 Online Delivery" : "📄 Paper-Based Delivery"}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+                    <div>
+                      <h2 style={{ fontSize: 15, color: "#e8f4f8", fontWeight: "normal", marginBottom: 14, borderLeft: "3px solid #f4a261", paddingLeft: 12 }}>
+                        {deliveryTab === "online" ? "Online Assessment Steps" : "Paper-Based Steps"}
+                      </h2>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        {(deliveryTab === "online" ? allContent.delivery.onlineSteps : allContent.delivery.paperSteps).map((s, i) => (
+                          <StepCard key={i} step={s} isExpanded={expandedStep === `del-${deliveryTab}-${i}`} onToggle={() => setExpandedStep(expandedStep === `del-${deliveryTab}-${i}` ? null : `del-${deliveryTab}-${i}`)} />
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <ImportantNotes notes={allContent.delivery.importantNotes} accent="#f4a261" />
+                      {deliveryTab === "paper" && (
+                        <div style={{ marginTop: 18, background: "rgba(244,162,97,0.07)", border: "1px solid rgba(244,162,97,0.2)", borderRadius: 10, padding: 18 }}>
+                          <div style={{ fontSize: 11, color: "#f4a261", letterSpacing: 2, textTransform: "uppercase", marginBottom: 10, fontFamily: "monospace" }}>Paper vs Answer Sheets</div>
+                          <div style={{ fontSize: 13, color: "#a8c8d8", lineHeight: 1.8 }}>
+                            <strong style={{ color: "#e8f4f8" }}>Question Papers</strong> — contain questions and stimulus material. Students read from these but do not write on them. Can be reused across students.<br /><br />
+                            <strong style={{ color: "#e8f4f8" }}>Answer Sheets</strong> — where students record all responses. One per student. Designed to be scanned back into SMART.
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* MARKING */}
+              {activePhase === "marking" && (
+                <div>
+                  <SectionHeader title={allContent.marking.title} subtitle={allContent.marking.subtitle} accent="#e76f51" />
+                  <p style={{ fontSize: 15, color: "#a8c8d8", lineHeight: 1.8, maxWidth: 720, marginBottom: 28 }}>{allContent.marking.description}</p>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+                    <div>
+                      <h2 style={{ fontSize: 15, color: "#e8f4f8", fontWeight: "normal", marginBottom: 14, borderLeft: "3px solid #e76f51", paddingLeft: 12 }}>Steps</h2>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        {allContent.marking.steps.map((s, i) => (
+                          <StepCard key={i} step={s} isExpanded={expandedStep === `mark-${i}`} onToggle={() => setExpandedStep(expandedStep === `mark-${i}` ? null : `mark-${i}`)} />
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <h2 style={{ fontSize: 15, color: "#e8f4f8", fontWeight: "normal", marginBottom: 14, borderLeft: "3px solid #f4a261", paddingLeft: 12 }}>Tools</h2>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 18 }}>
+                        {allContent.marking.tools.map((t, i) => <ToolCard key={i} tool={t} accent="#e76f51" />)}
+                      </div>
+                      <ImportantNotes notes={allContent.marking.importantNotes} accent="#e76f51" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* REPORTING */}
+              {activePhase === "reporting" && (
+                <div>
+                  <SectionHeader title={allContent.reporting.title} subtitle={allContent.reporting.subtitle} accent="#a8dadc" />
+                  <p style={{ fontSize: 15, color: "#a8c8d8", lineHeight: 1.8, maxWidth: 720, marginBottom: 28 }}>{allContent.reporting.description}</p>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px,1fr))", gap: 18, marginBottom: 28 }}>
+                    {allContent.reporting.tools.map((t, i) => (
+                      <div key={i} style={{ background: "rgba(168,218,220,0.08)", border: "1px solid rgba(168,218,220,0.25)", borderRadius: 12, padding: 22 }}>
+                        <div style={{ fontSize: 28, marginBottom: 12 }}>{t.icon}</div>
+                        <div style={{ fontSize: 15, color: "#e8f4f8", marginBottom: 8, fontWeight: "bold" }}>{t.name}</div>
+                        <div style={{ fontSize: 13, color: "#7aacbe", lineHeight: 1.7 }}>{t.description}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <ImportantNotes notes={allContent.reporting.notes} accent="#a8dadc" />
+                </div>
+              )}
+
+              {/* CHECKLIST */}
+              {activePhase === "checklist" && (
+                <div>
+                  <SectionHeader title="Assessment Readiness Checklist" subtitle="Track preparation progress across your school" accent="#57cc99" />
+
+                  <div style={{ marginBottom: 28, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(87,204,153,0.2)", borderRadius: 10, padding: 18 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                      <span style={{ fontSize: 13, color: "#a8c8d8" }}>Overall Progress</span>
+                      <span style={{ fontSize: 13, color: "#57cc99", fontFamily: "monospace" }}>{completedChecklist} / {totalChecklist} items</span>
+                    </div>
+                    <div style={{ background: "rgba(255,255,255,0.08)", borderRadius: 4, height: 8, overflow: "hidden" }}>
+                      <div style={{ background: "#57cc99", height: "100%", width: `${totalChecklist ? (completedChecklist / totalChecklist) * 100 : 0}%`, borderRadius: 4, transition: "width 0.4s ease" }} />
+                    </div>
+                    {completedChecklist > 0 && (
+                      <button onClick={() => setCheckedItems({})} style={{ marginTop: 10, background: "none", border: "none", color: "#7aacbe", cursor: "pointer", fontSize: 12, fontFamily: "inherit", textDecoration: "underline" }}>Reset all</button>
+                    )}
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                    {checklistItems.map((cat, ci) => (
+                      <div key={ci} style={{ background: "rgba(255,255,255,0.03)", border: `1px solid ${cat.color}30`, borderRadius: 12, padding: 20 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                          <h3 style={{ fontSize: 12, color: cat.color, margin: 0, letterSpacing: 1, fontFamily: "monospace", textTransform: "uppercase" }}>{cat.category}</h3>
+                          <span style={{ fontSize: 11, color: "#7aacbe", fontFamily: "monospace" }}>
+                            {cat.items.filter((_, ii) => checkedItems[`${ci}-${ii}`]).length}/{cat.items.length}
+                          </span>
+                        </div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                          {cat.items.map((item, ii) => {
+                            const key = `${ci}-${ii}`;
+                            const checked = !!checkedItems[key];
+                            return (
+                              <div key={ii} onClick={() => toggleCheck(key)}
+                                style={{ display: "flex", alignItems: "flex-start", gap: 12, cursor: "pointer", padding: "8px 10px", borderRadius: 6, background: checked ? `${cat.color}12` : "transparent" }}>
+                                <div style={{ width: 17, height: 17, borderRadius: 4, border: `2px solid ${checked ? cat.color : "rgba(255,255,255,0.2)"}`, background: checked ? cat.color : "transparent", flexShrink: 0, marginTop: 2, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                  {checked && <span style={{ color: "#0d2233", fontSize: 10, fontWeight: "bold" }}>✓</span>}
+                                </div>
+                                <span style={{ fontSize: 13, color: checked ? "#7aacbe" : "#a8c8d8", lineHeight: 1.6, textDecoration: checked ? "line-through" : "none" }}>{item}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{ marginTop: 28, textAlign: "center" }}>
+                    <button onClick={() => window.print()}
+                      style={{ padding: "12px 30px", background: "#57cc99", border: "none", borderRadius: 6, color: "#0d2233", cursor: "pointer", fontSize: 14, fontFamily: "inherit", fontWeight: "bold", letterSpacing: 0.5 }}>
+                      🖨️ Print Checklist
+                    </button>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          )}
+
+          {/* Footer */}
+          <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", padding: "18px 32px", textAlign: "center" }}>
+            <p style={{ fontSize: 10, color: "#3a6070", margin: 0, fontFamily: "monospace", letterSpacing: 1 }}>
+              SMART ASSESSMENT ADMINISTRATION GUIDE · NZ MINISTRY OF EDUCATION · smart.education.govt.nz
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
